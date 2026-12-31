@@ -1,0 +1,17 @@
+src/
+pkg/
+*.tar.gz
+*.tar.xz
+*.tar.zst
+*.pkg.tar.zst
+*.pkg.tar.zst.sig
+td/
+tg_owt/
+libyuv/
+sframe/
+tlottie/
+wallet-engine/
+tinyasr/
+tinylid/
+tmath/
+tmarkdown/

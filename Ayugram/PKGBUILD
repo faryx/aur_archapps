@@ -1,0 +1,220 @@
+# Built for CachyOS/Arch x86_64 from upstream AyuGramDesktop v7.6.0 release tarball
+# Pinned Rust/WebRTC commits match AyuGram v7.6.0 Dockerfile & Arch telegram-desktop 7.6.0-1
+
+pkgname=ayugram-desktop-bin
+pkgver=7.6.0
+pkgrel=1
+_td_commit=51743dfd01dff6179e2d8f7095729caa4e2222e9
+_tg_owt_commit=6ead2b16525ec47a88c5fabce5169c5267577df7
+_tlottie_commit=92df98dc209bc39b1e567ec74a8c86a0af5239de
+_wallet_engine_commit=e59e0d89d7ee90c388bf36e3334c5b276f396697
+_tinyasr_commit=bd8e59900de75a18ce1dc0041d6afb703a53c117
+_tinylid_commit=dc720ee2289ff0cbf5959a888294be1b928ac072
+_tmath_commit=07d318749f99f6fb876d94191fb816595eb32eb3
+_tmarkdown_commit=dd7cf4866be733acc1e22becc257143f4720c198
+
+pkgdesc="Desktop Telegram client with good customization and Ghost mode (built from v7.6.0 source)"
+arch=('x86_64')
+url="https://github.com/AyuGram/AyuGramDesktop"
+license=('GPL-3.0-or-later WITH OpenSSL-exception')
+depends=(
+  'abseil-cpp'
+  'ada'
+  'cairo'
+  'ffmpeg'
+  'fontconfig'
+  'glib2'
+  'glibc'
+  'hicolor-icon-theme'
+  'hunspell'
+  'kcoreaddons'
+  'libavif'
+  'libdispatch'
+  'libdrm'
+  'libfido2'
+  'libgcc'
+  'libheif'
+  'libjpeg-turbo'
+  'libjxl'
+  'libpipewire'
+  'libsrtp'
+  'libstdc++'
+  'libvpx'
+  'libx11'
+  'libxcb'
+  'libxcomposite'
+  'libxdamage'
+  'libxext'
+  'libxfixes'
+  'libxkbcommon'
+  'libxrandr'
+  'libxtst'
+  'lz4'
+  'minizip'
+  'openal'
+  'openh264'
+  'openssl'
+  'opus'
+  'pango'
+  'pipewire'
+  'qrcodegencpp-cmake'
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-imageformats'
+  'qt6-svg'
+  'qt6-wayland'
+  'rnnoise'
+  'tlottie'
+  'ttf-opensans'
+  'xxhash'
+  'zlib'
+)
+makedepends=(
+  'boost'
+  'boost-libs'
+  'cargo'
+  'cmake'
+  'git'
+  'glib2-devel'
+  'gobject-introspection'
+  'gperf'
+  'libepoxy'
+  'libva'
+  'microsoft-gsl'
+  'ninja'
+  'protobuf'
+  'python'
+  'qt6-shadertools'
+  'range-v3'
+  'tl-expected'
+  'vulkan-headers'
+  'yasm'
+)
+optdepends=(
+  'crow-translate: translation provider'
+  'enchant: system spellcheck dictionaries support'
+  'geoclue: geoinformation support'
+  'webkit2gtk-4.1: embedded browser features provided by webkit2gtk-4.1 (gtk3)'
+  'webkitgtk-6.0: embedded browser features provided by webkitgtk-6.0 (gtk4)'
+  'xdg-desktop-portal: desktop integration'
+)
+provides=('ayugram-desktop')
+conflicts=('ayugram-desktop')
+options=('!debug' '!lto' 'strip')
+
+source=(
+  "AyuGramDesktop-${pkgver}-full.tar.gz::https://github.com/AyuGram/AyuGramDesktop/releases/download/v${pkgver}/AyuGramDesktop-${pkgver}-full.tar.gz"
+  "git+https://github.com/tdlib/td.git#commit=${_td_commit}"
+  "git+https://github.com/desktop-app/tg_owt.git#commit=${_tg_owt_commit}"
+  "git+https://gitlab.com/chromiumsrc/libyuv.git"
+  "git+https://github.com/cisco/sframe.git"
+  "git+https://github.com/dkaraush/tlottie.git#commit=${_tlottie_commit}"
+  "git+https://github.com/i582/wallet-engine.git#commit=${_wallet_engine_commit}"
+  "git+https://github.com/dkaraush/tinyasr.git#commit=${_tinyasr_commit}"
+  "git+https://github.com/dkaraush/tinylid.git#commit=${_tinylid_commit}"
+  "git+https://github.com/desktop-app/tmath.git#commit=${_tmath_commit}"
+  "git+https://github.com/desktop-app/tmarkdown.git#commit=${_tmarkdown_commit}"
+  "tdesktop-rust.lib.rs"
+)
+
+sha256sums=(
+  '245fb6f75a2051984cbe08466522c98a91c37dceaba608b45c2ad0600421d764'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+  'SKIP'
+)
+
+prepare() {
+  local _patches="$srcdir/AyuGramDesktop-$pkgver-full/Telegram/ThirdParty/patches"
+
+  cd "$srcdir/tg_owt"
+  git rm -f src/third_party/{abseil-cpp,libsrtp}
+
+  git submodule init
+  git submodule set-url src/third_party/libyuv "$srcdir/libyuv"
+  git submodule set-url src/third_party/sframe/src "$srcdir/sframe"
+  git -c protocol.file.allow=always submodule update
+
+  # Telegram's wallet bindings depend on the patched wallet-engine API
+  patch -d "$srcdir/wallet-engine" -Np1 -i "$_patches/wallet-engine.patch"
+  cargo fetch --locked --manifest-path "$srcdir/wallet-engine/bindgen/cpp/bindgen/Cargo.toml" --target host-tuple
+
+  install -Dm644 "$_patches"/tdesktop_rust/Cargo.{toml,lock} -t "$srcdir/tdesktop_rust/"
+  install -Dm644 "$srcdir/tdesktop-rust.lib.rs" "$srcdir/tdesktop_rust/src/lib.rs"
+
+  cd "$srcdir/tdesktop_rust"
+  cargo fetch --locked --target host-tuple
+  cargo fetch --locked --manifest-path "$srcdir/AyuGramDesktop-$pkgver-full/Telegram/ThirdParty/twidget/rust/Cargo.toml" --target host-tuple
+}
+
+_build_tdesktop_rust() {
+  cd "$srcdir/tdesktop_rust"
+  export CARGO_PROFILE_RELEASE_LTO=true
+  export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+  cargo rustc --frozen --lib --release --crate-type staticlib,cdylib
+  install -Dm644 target/release/libtdesktop_rust.a -t install/lib/
+  install -Dm644 ../tlottie/include/tlottie.h -t install/include/tlottie/
+  install -Dm644 ../tinyasr/include/tinyasr.h -t install/include/tinyasr/
+  install -Dm644 ../tinylid/include/tinylid.h -t install/include/tinylid/
+  install -Dm644 ../tmath/include/tmath.h -t install/include/tmath/
+  cp -r ../tmath/replay/. install/include/tmath/
+  install -Dm644 ../tmarkdown/include/tmarkdown.h -t install/include/tmarkdown/
+  install -d install/include/wallet_engine
+  cargo run --frozen --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml -- \
+    --library --out-dir install/include/wallet_engine \
+    target/release/libtdesktop_rust.so
+}
+
+_build_td() {
+  cmake -S "$srcdir/td" -B "$srcdir/td/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="$srcdir/td/install" \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -Wno-dev \
+    -DTD_E2E_ONLY=ON
+  cmake --build "$srcdir/td/build"
+  cmake --install "$srcdir/td/build"
+}
+
+_build_tg_owt() {
+  cmake -S "$srcdir/tg_owt" -B "$srcdir/tg_owt/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="$srcdir/tg_owt/install" \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DBUILD_SHARED_LIBS=OFF
+  cmake --build "$srcdir/tg_owt/build"
+  cmake --install "$srcdir/tg_owt/build"
+}
+
+build() {
+  export MAKEFLAGS="-j16"
+  export CMAKE_BUILD_PARALLEL_LEVEL=16
+  _build_tdesktop_rust
+  _build_td
+  _build_tg_owt
+
+  cmake -S "$srcdir/AyuGramDesktop-$pkgver-full" -B "$srcdir/build" -G Ninja \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBEXECDIR=lib \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DDESKTOP_APP_USE_PACKAGED_FONTS=ON \
+    -DDESKTOP_APP_DISABLE_AUTOUPDATE=ON \
+    -DTDESKTOP_API_ID="${MAKEPKG_AYUGRAM_API_ID:-2040}" \
+    -DTDESKTOP_API_HASH="${MAKEPKG_AYUGRAM_API_HASH:-b18441a1ff607e10a989891a5462e627}" \
+    -Dtde2e_DIR="$srcdir/td/install/lib/cmake/tde2e" \
+    -Dtg_owt_DIR="$srcdir/tg_owt/install/lib/cmake/tg_owt" \
+    -DCMAKE_PREFIX_PATH="$srcdir/tdesktop_rust/install"
+  cmake --build "$srcdir/build"
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}
